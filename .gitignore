@@ -33,3 +33,6 @@ local_dev/
 
 # Windows batch file (local only)
 Launch Dashboard.bat
+
+# Secrets — never commit API keys
+.streamlit/secrets.toml

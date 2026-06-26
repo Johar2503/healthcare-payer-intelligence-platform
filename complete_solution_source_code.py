@@ -987,8 +987,8 @@ if _STREAMLIT_MODE:
     st.markdown("---")
 
     # ── Tabs ──────────────────────────────────────────────────────────────────
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "Overview", "Pharmacy & Drugs", "Members & Risk", "Compliance & Audit",
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "Overview", "Pharmacy & Drugs", "Members & Risk", "Compliance & Audit", "AI Assistant",
     ])
 
     # ────────────────────────────────────────────────────────────────────────
@@ -1856,6 +1856,155 @@ if _STREAMLIT_MODE:
                 use_container_width=True, hide_index=True)
         else:
             st.info("No audit log found. Run the pipeline first.")
+
+    # ── Tab 5 — AI Assistant ─────────────────────────────────────────────────
+    with tab5:
+        st.markdown("### AI Assistant")
+        st.markdown("Ask questions about the dashboard data, HIPAA compliance, or how to navigate the platform.")
+
+        # Resolve API key
+        _api_key = None
+        try:
+            _api_key = st.secrets.get("ANTHROPIC_API_KEY", None)
+        except Exception:
+            pass
+        if not _api_key:
+            _api_key = os.environ.get("ANTHROPIC_API_KEY", None)
+
+        try:
+            import anthropic as _anthropic_lib
+            _ANTHROPIC_AVAILABLE = True
+        except ImportError:
+            _ANTHROPIC_AVAILABLE = False
+
+        if not _ANTHROPIC_AVAILABLE or not _api_key:
+            st.warning("AI Assistant is currently unavailable. Please check back later.")
+        else:
+            def _build_ai_context(member_df, pbm_df):
+                total     = len(member_df)
+                active    = int((member_df["member_status"] == "Active").sum()) if total else 0
+                spend     = float(member_df["total_drug_spend"].sum()) if total else 0
+                premium   = float(member_df["premium_amount"].mean()) if total else 0
+                high_cost = int(member_df["is_high_cost_member"].sum()) if total else 0
+                avg_risk  = float(member_df["risk_score"].mean()) if total else 0
+
+                plan_tbl = (member_df.groupby("plan_type")["total_drug_spend"]
+                            .agg(Members="count", TotalSpend="sum", AvgSpend="mean")
+                            .round(2).to_string()) if total else "No data"
+                risk_tbl     = member_df["risk_tier"].value_counts().to_string() if total else "No data"
+                top_drugs    = (pbm_df.groupby("drug_name")["total_cost"].sum()
+                                .sort_values(ascending=False).head(5).to_string()) if len(pbm_df) else "No data"
+                therapy_tbl  = (pbm_df.groupby("therapeutic_class")["total_cost"].sum()
+                                .sort_values(ascending=False).to_string()) if len(pbm_df) else "No data"
+                age_tbl      = member_df["age_bracket"].value_counts().sort_index().to_string() if total else "No data"
+                state_tbl    = (member_df.groupby("address_state")["total_drug_spend"].sum()
+                                .sort_values(ascending=False).head(5).to_string()) if total else "No data"
+
+                return f"""You are an AI assistant embedded in a Healthcare Payer Intelligence Platform dashboard.
+Help executives and analysts understand the data and navigate the platform.
+Answer concisely and clearly. Use the real data below for specific numbers.
+
+CURRENT FILTERED DATA SUMMARY:
+- Total Members: {total:,}
+- Active Members: {active:,} ({active/total*100:.1f}% of total)
+- Total Drug Spend: ${spend:,.2f}
+- Average Monthly Premium: ${premium:,.2f}
+- High-Cost Members (top 10% by spend): {high_cost:,}
+- Average Risk Score: {avg_risk:.2f}
+
+PLAN TYPE BREAKDOWN:
+{plan_tbl}
+
+RISK TIER DISTRIBUTION:
+{risk_tbl}
+
+TOP 5 DRUGS BY TOTAL SPEND:
+{top_drugs}
+
+DRUG SPEND BY THERAPEUTIC CLASS:
+{therapy_tbl}
+
+TOP 5 STATES BY DRUG SPEND:
+{state_tbl}
+
+AGE BRACKET DISTRIBUTION:
+{age_tbl}
+
+DASHBOARD TABS:
+- Overview: KPI cards, enrollment trends, plan type mix, member status breakdown
+- Pharmacy & Drugs: Spend by therapeutic class, monthly spend trend, drug tier analysis, generic vs brand
+- Members & Risk: Risk tier distribution, age brackets, members by state, high-cost member table
+- Compliance & Audit: Bronze vs Silver column comparison, SHA-256 hash demo, 18 Safe Harbor identifiers, data quality checks, audit log
+- AI Assistant: This chat interface
+
+SIDEBAR FILTERS (apply to all tabs):
+- Year selector (2023-2025 or All), Month selector, Interactive calendar
+- Plan Type: HMO, PPO, EPO, HDHP
+- State selector, Member Status: Active, Inactive, Suspended
+
+HIPAA COMPLIANCE:
+- Standard: Safe Harbor Method, 45 CFR §164.514(b)
+- SHA-256 hashing of all member IDs
+- DOB converted to decade age brackets (ages ≥90 shown as 90+)
+- ZIP codes masked to 3-digit prefix (e.g. 90210 → 902XX)
+- 8 columns physically removed: first_name, last_name, email, phone, address_street, address_city, ssn_last4, primary_care_physician
+- All 18 PHI identifiers removed, hashed, transformed, or confirmed absent
+- Audit log records every pipeline execution with timestamp
+
+DATA NOTE: All data is 100% synthetic (Python Faker library). No real patient data used."""
+
+            _system_ctx = _build_ai_context(df, pbm_f)
+
+            if "chat_history" not in st.session_state:
+                st.session_state.chat_history = []
+
+            if not st.session_state.chat_history:
+                st.markdown("**Suggested questions — click to ask:**")
+                _suggestions = [
+                    "What is the total drug spend?",
+                    "Which plan type has the highest average spend?",
+                    "How many high-cost members are there?",
+                    "Which therapeutic class drives the most cost?",
+                    "How do I filter the dashboard by state?",
+                    "What does the Compliance tab prove?",
+                    "How are member IDs protected under HIPAA?",
+                    "What is the average monthly premium?",
+                ]
+                _cols = st.columns(2)
+                for _i, _s in enumerate(_suggestions):
+                    with _cols[_i % 2]:
+                        if st.button(_s, key=f"sug_{_i}", use_container_width=True):
+                            st.session_state.chat_history.append({"role": "user", "content": _s})
+                            st.rerun()
+
+            for _msg in st.session_state.chat_history:
+                with st.chat_message(_msg["role"]):
+                    st.markdown(_msg["content"])
+
+            if _user_input := st.chat_input("Ask about the data, compliance, or how to use the dashboard..."):
+                st.session_state.chat_history.append({"role": "user", "content": _user_input})
+                with st.chat_message("user"):
+                    st.markdown(_user_input)
+                with st.chat_message("assistant"):
+                    with st.spinner("Thinking..."):
+                        try:
+                            _client = _anthropic_lib.Anthropic(api_key=_api_key)
+                            _resp = _client.messages.create(
+                                model="claude-haiku-4-5-20251001",
+                                max_tokens=1024,
+                                system=_system_ctx,
+                                messages=st.session_state.chat_history,
+                            )
+                            _reply = _resp.content[0].text
+                        except Exception as _e:
+                            _reply = f"Error: {str(_e)}"
+                        st.markdown(_reply)
+                        st.session_state.chat_history.append({"role": "assistant", "content": _reply})
+
+            if st.session_state.chat_history:
+                if st.button("Clear Chat", type="secondary"):
+                    st.session_state.chat_history = []
+                    st.rerun()
 
     # ── Footer ────────────────────────────────────────────────────────────────
     st.markdown("---")
