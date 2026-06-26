@@ -1859,8 +1859,14 @@ if _STREAMLIT_MODE:
 
     # ── Tab 5 — AI Assistant ─────────────────────────────────────────────────
     with tab5:
-        st.markdown("### AI Assistant")
-        st.markdown("Ask questions about the dashboard data, HIPAA compliance, or how to navigate the platform.")
+        st.markdown("""
+        <div style="background:linear-gradient(135deg,#0066cc,#2c5282);border-radius:12px;padding:20px 24px;margin-bottom:20px;">
+            <h2 style="color:white;margin:0;font-size:1.4rem;">AI Assistant</h2>
+            <p style="color:#bee3f8;margin:6px 0 0;font-size:0.85rem;">
+                Ask anything about the data, HIPAA compliance, or how to navigate the dashboard.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
 
         # Resolve API key
         _api_key = None
@@ -1878,7 +1884,7 @@ if _STREAMLIT_MODE:
             _ANTHROPIC_AVAILABLE = False
 
         if not _ANTHROPIC_AVAILABLE or not _api_key:
-            st.warning("AI Assistant is currently unavailable. Please check back later.")
+            st.error("AI Assistant is currently unavailable. API key not configured.")
         else:
             def _build_ai_context(member_df, pbm_df):
                 total     = len(member_df)
@@ -1888,37 +1894,42 @@ if _STREAMLIT_MODE:
                 high_cost = int(member_df["is_high_cost_member"].sum()) if total else 0
                 avg_risk  = float(member_df["risk_score"].mean()) if total else 0
 
-                plan_tbl = (member_df.groupby("plan_type")["total_drug_spend"]
-                            .agg(Members="count", TotalSpend="sum", AvgSpend="mean")
-                            .round(2).to_string()) if total else "No data"
-                risk_tbl     = member_df["risk_tier"].value_counts().to_string() if total else "No data"
-                top_drugs    = (pbm_df.groupby("drug_name")["total_cost"].sum()
-                                .sort_values(ascending=False).head(5).to_string()) if len(pbm_df) else "No data"
-                therapy_tbl  = (pbm_df.groupby("therapeutic_class")["total_cost"].sum()
-                                .sort_values(ascending=False).to_string()) if len(pbm_df) else "No data"
-                age_tbl      = member_df["age_bracket"].value_counts().sort_index().to_string() if total else "No data"
-                state_tbl    = (member_df.groupby("address_state")["total_drug_spend"].sum()
-                                .sort_values(ascending=False).head(5).to_string()) if total else "No data"
+                plan_tbl    = (member_df.groupby("plan_type")["total_drug_spend"]
+                               .agg(Members="count", TotalSpend="sum", AvgSpend="mean")
+                               .round(2).to_string()) if total else "No data"
+                risk_tbl    = member_df["risk_tier"].value_counts().to_string() if total else "No data"
+                top_drugs   = (pbm_df.groupby("drug_name")["total_cost"].sum()
+                               .sort_values(ascending=False).head(5).to_string()) if len(pbm_df) else "No data"
+                therapy_tbl = (pbm_df.groupby("therapeutic_class")["total_cost"].sum()
+                               .sort_values(ascending=False).to_string()) if len(pbm_df) else "No data"
+                age_tbl     = member_df["age_bracket"].value_counts().sort_index().to_string() if total else "No data"
+                state_tbl   = (member_df.groupby("address_state")["total_drug_spend"].sum()
+                               .sort_values(ascending=False).head(5).to_string()) if total else "No data"
 
                 return f"""You are an AI assistant embedded in a Healthcare Payer Intelligence Platform dashboard.
-Help executives and analysts understand the data and navigate the platform.
-Answer concisely and clearly. Use the real data below for specific numbers.
+Your ONLY role is to help users understand the dashboard data, metrics, and business insights shown in the platform.
 
-CURRENT FILTERED DATA SUMMARY:
+STRICT RULES — follow these without exception:
+- ONLY answer questions about the data, KPIs, members, drug spend, risk scores, plan types, compliance, and how to use the dashboard filters/tabs.
+- If a user asks about code, programming, technology, how the system was built, libraries, frameworks, APIs, or anything technical — respond with: "I can only help with dashboard data and business insights. Please ask me about the metrics, members, drug spend, or compliance information shown here."
+- Do not explain how anything works technically. Do not mention Python, Streamlit, Faker, parquet, SQL, or any tech stack detail.
+- Answer concisely using the real numbers below.
+
+CURRENT FILTERED DATA:
 - Total Members: {total:,}
 - Active Members: {active:,} ({active/total*100:.1f}% of total)
 - Total Drug Spend: ${spend:,.2f}
 - Average Monthly Premium: ${premium:,.2f}
-- High-Cost Members (top 10% by spend): {high_cost:,}
+- High-Cost Members (top 10% by drug spend): {high_cost:,}
 - Average Risk Score: {avg_risk:.2f}
 
-PLAN TYPE BREAKDOWN:
+PLAN TYPE BREAKDOWN (Members | Total Spend | Avg Spend):
 {plan_tbl}
 
 RISK TIER DISTRIBUTION:
 {risk_tbl}
 
-TOP 5 DRUGS BY TOTAL SPEND:
+TOP 5 DRUGS BY SPEND:
 {top_drugs}
 
 DRUG SPEND BY THERAPEUTIC CLASS:
@@ -1932,79 +1943,83 @@ AGE BRACKET DISTRIBUTION:
 
 DASHBOARD TABS:
 - Overview: KPI cards, enrollment trends, plan type mix, member status breakdown
-- Pharmacy & Drugs: Spend by therapeutic class, monthly spend trend, drug tier analysis, generic vs brand
-- Members & Risk: Risk tier distribution, age brackets, members by state, high-cost member table
-- Compliance & Audit: Bronze vs Silver column comparison, SHA-256 hash demo, 18 Safe Harbor identifiers, data quality checks, audit log
-- AI Assistant: This chat interface
+- Pharmacy & Drugs: Drug spend by class, monthly trend, tier analysis, generic vs brand
+- Members & Risk: Risk tiers, age brackets, geographic distribution, high-cost members
+- Compliance & Audit: HIPAA proof, SHA-256 demo, 18 Safe Harbor identifiers, audit log
+- AI Assistant: This chat
 
-SIDEBAR FILTERS (apply to all tabs):
-- Year selector (2023-2025 or All), Month selector, Interactive calendar
-- Plan Type: HMO, PPO, EPO, HDHP
-- State selector, Member Status: Active, Inactive, Suspended
+SIDEBAR FILTERS: Year, Month, Calendar (day-level), Plan Type, State, Member Status
 
-HIPAA COMPLIANCE:
-- Standard: Safe Harbor Method, 45 CFR §164.514(b)
-- SHA-256 hashing of all member IDs
-- DOB converted to decade age brackets (ages ≥90 shown as 90+)
-- ZIP codes masked to 3-digit prefix (e.g. 90210 → 902XX)
-- 8 columns physically removed: first_name, last_name, email, phone, address_street, address_city, ssn_last4, primary_care_physician
-- All 18 PHI identifiers removed, hashed, transformed, or confirmed absent
-- Audit log records every pipeline execution with timestamp
-
-DATA NOTE: All data is 100% synthetic (Python Faker library). No real patient data used."""
+HIPAA: Safe Harbor 45 CFR §164.514(b) — SHA-256 member ID hashing, age bracketing, ZIP masking, 8 PHI columns removed.
+DATA: 100% synthetic — no real patient data."""
 
             _system_ctx = _build_ai_context(df, pbm_f)
 
             if "chat_history" not in st.session_state:
                 st.session_state.chat_history = []
 
-            if not st.session_state.chat_history:
-                st.markdown("**Suggested questions — click to ask:**")
-                _suggestions = [
-                    "What is the total drug spend?",
-                    "Which plan type has the highest average spend?",
-                    "How many high-cost members are there?",
-                    "Which therapeutic class drives the most cost?",
-                    "How do I filter the dashboard by state?",
-                    "What does the Compliance tab prove?",
-                    "How are member IDs protected under HIPAA?",
-                    "What is the average monthly premium?",
-                ]
-                _cols = st.columns(2)
-                for _i, _s in enumerate(_suggestions):
-                    with _cols[_i % 2]:
-                        if st.button(_s, key=f"sug_{_i}", use_container_width=True):
-                            st.session_state.chat_history.append({"role": "user", "content": _s})
-                            st.rerun()
+            def _call_claude(messages):
+                _client = _anthropic_lib.Anthropic(api_key=_api_key)
+                _resp = _client.messages.create(
+                    model="claude-haiku-4-5-20251001",
+                    max_tokens=1024,
+                    system=_system_ctx,
+                    messages=messages,
+                )
+                return _resp.content[0].text
 
+            _suggestions = [
+                "What is the total drug spend?",
+                "Which plan type has the highest average spend?",
+                "How many high-cost members are there?",
+                "Which therapeutic class drives the most cost?",
+                "How do I filter the dashboard by state?",
+                "What does the Compliance tab prove?",
+                "How are member IDs protected under HIPAA?",
+                "What is the average monthly premium?",
+            ]
+
+            # Render chat history
             for _msg in st.session_state.chat_history:
                 with st.chat_message(_msg["role"]):
                     st.markdown(_msg["content"])
 
-            if _user_input := st.chat_input("Ask about the data, compliance, or how to use the dashboard..."):
-                st.session_state.chat_history.append({"role": "user", "content": _user_input})
-                with st.chat_message("user"):
-                    st.markdown(_user_input)
-                with st.chat_message("assistant"):
-                    with st.spinner("Thinking..."):
-                        try:
-                            _client = _anthropic_lib.Anthropic(api_key=_api_key)
-                            _resp = _client.messages.create(
-                                model="claude-haiku-4-5-20251001",
-                                max_tokens=1024,
-                                system=_system_ctx,
-                                messages=st.session_state.chat_history,
-                            )
-                            _reply = _resp.content[0].text
-                        except Exception as _e:
-                            _reply = f"Error: {str(_e)}"
-                        st.markdown(_reply)
+            # Quick questions — always shown above the input box
+            _label = "Click a question to get started" if not st.session_state.chat_history else "Quick questions"
+            st.markdown(f"""
+            <p style="color:#90cdf4;font-size:0.82rem;font-weight:600;
+               text-transform:uppercase;letter-spacing:0.06em;margin:16px 0 10px;">
+               {_label}
+            </p>""", unsafe_allow_html=True)
+            _key_suffix = len(st.session_state.chat_history)
+            _cols = st.columns(2)
+            for _i, _s in enumerate(_suggestions):
+                with _cols[_i % 2]:
+                    if st.button(_s, key=f"sug_{_key_suffix}_{_i}", use_container_width=True):
+                        st.session_state.chat_history.append({"role": "user", "content": _s})
+                        with st.spinner("Thinking..."):
+                            try:
+                                _reply = _call_claude(st.session_state.chat_history)
+                            except Exception as _e:
+                                _reply = f"Error: {str(_e)}"
                         st.session_state.chat_history.append({"role": "assistant", "content": _reply})
+                        st.rerun()
 
             if st.session_state.chat_history:
-                if st.button("Clear Chat", type="secondary"):
+                if st.button("Clear Chat", key="clear_chat", type="secondary"):
                     st.session_state.chat_history = []
                     st.rerun()
+
+            # Text input pinned at bottom
+            if _user_input := st.chat_input("Type your question here..."):
+                st.session_state.chat_history.append({"role": "user", "content": _user_input})
+                with st.spinner("Thinking..."):
+                    try:
+                        _reply = _call_claude(st.session_state.chat_history)
+                    except Exception as _e:
+                        _reply = f"Error: {str(_e)}"
+                st.session_state.chat_history.append({"role": "assistant", "content": _reply})
+                st.rerun()
 
     # ── Footer ────────────────────────────────────────────────────────────────
     st.markdown("---")
