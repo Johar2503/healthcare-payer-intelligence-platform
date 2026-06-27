@@ -62,11 +62,12 @@ The solution follows the **Medallion Architecture** (Bronze → Silver → Gold)
                                ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                  EXECUTIVE DASHBOARD (05_dashboard.py)          │
-│  Streamlit web application — 4 tabs                             │
+│  Streamlit web application — 5 tabs                             │
 │  • Overview: KPIs, enrollment trends, risk distribution         │
 │  • Pharmacy & Drugs: spend by class, tier, monthly trends       │
 │  • Members & Risk: age brackets, states, high-cost members      │
 │  • Compliance & Audit: live HIPAA evidence + audit log          │
+│  • AI Assistant: Claude-powered analyst for live data Q&A       │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -281,6 +282,18 @@ The dashboard "Compliance & Audit" tab provides live, interactive evidence:
 - Sample de-identified records
 - Pipeline audit log (last 25 events)
 
+**Tab 5 — AI Assistant**
+- Powered by Claude (Anthropic) — claude-haiku-4-5-20251001
+- Reads live filtered dashboard data in real time
+- 8 quick-select suggested questions always visible
+- Plain English Q&A — no SQL or technical knowledge needed
+- Scoped strictly to dashboard data and business insights
+- Persistent chat history with clear chat option
+- Example questions:
+  - *"Which plan type has the highest drug spend?"*
+  - *"How many members are in the high-risk tier?"*
+  - *"What does HIPAA Safe Harbor protect?"*
+
 **Sidebar Filters (applied globally):**
 - Date range selector (2023–2025)
 - Plan type (HMO / PPO / EPO / HDHP)
@@ -300,6 +313,7 @@ The dashboard "Compliance & Audit" tab provides live, interactive evidence:
 | Dashboard | Streamlit 1.43.2 |
 | Visualizations | Plotly 5.x |
 | Hashing | hashlib (SHA-256, Python standard library) |
+| AI Assistant | Anthropic Claude (claude-haiku-4-5-20251001) |
 | Production Equivalent | Apache Spark / Databricks (medallion architecture) |
 
 ---
@@ -335,7 +349,7 @@ Problem Statement/
 ### Prerequisites
 ```
 Python 3.10+
-pip install streamlit pandas plotly pyarrow faker
+pip install streamlit pandas plotly pyarrow faker anthropic
 ```
 
 ### Run the full pipeline

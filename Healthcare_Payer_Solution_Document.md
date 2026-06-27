@@ -64,7 +64,7 @@ Applies HIPAA Safe Harbor de-identification. All 18 PHI categories defined under
 Joins all three de-identified Silver tables into a single unified member view. Computes executive KPIs: total drug spend, cost of care, high-cost member flags, risk tiers, generic fill rates, and monthly trends. This is the analytics-ready layer that powers the dashboard.
 
 **Executive Dashboard**
-A web-based Streamlit application with four tabs — Overview, Pharmacy & Drugs, Members & Risk, and Compliance & Audit. Designed entirely for non-technical users: plain English labels, dollar-formatted numbers, color-coded risk indicators, and one-click drill-downs into any data point.
+A web-based Streamlit application with five tabs — Overview, Pharmacy & Drugs, Members & Risk, Compliance & Audit, and AI Assistant. Designed entirely for non-technical users: plain English labels, dollar-formatted numbers, color-coded risk indicators, one-click drill-downs, and a live AI analyst that answers questions about the data in real time.
 
 ---
 
@@ -303,6 +303,7 @@ Before this solution, answering *"What is the average drug spend for high-risk H
 - One-click drill-downs (click a bar → see the breakdown, no query needed)
 - Sidebar filters with plain English labels
 - No SQL, no code, no technical knowledge required to use it
+- **AI Assistant tab** — executives can ask questions in plain English and receive instant, data-backed answers from a live Claude-powered analyst
 
 ---
 
@@ -340,12 +341,50 @@ The platform delivers the following metrics in real time:
 | Hashing | SHA-256 (Python hashlib) | HIPAA-compliant ID anonymization |
 | Dashboard | Streamlit 1.43.2 | Web-based executive UI |
 | Visualizations | Plotly 5.x | Interactive charts |
+| AI Assistant | Anthropic Claude (claude-haiku-4-5-20251001) | Live data Q&A for non-technical users |
 | Production Equivalent | Apache Spark / Databricks | Same medallion architecture at scale |
 | Audit Logging | JSONL flat file | Immutable pipeline audit trail |
 
 ---
 
-## 9. PRODUCTION READINESS
+## 9. AI ASSISTANT
+
+### 9.1 Overview
+
+The platform includes a live AI Assistant powered by **Claude (Anthropic)** — integrated directly into the executive dashboard as a fifth tab. It allows executives and analysts to ask questions about the dashboard data in plain English and receive instant, accurate answers backed by real filtered data.
+
+### 9.2 How It Works
+
+When a user opens the AI Assistant tab, the system builds a real-time context snapshot from the currently filtered Gold layer data — including total members, drug spend, plan breakdowns, risk tiers, top drugs, and geographic distribution. This snapshot is passed to the Claude model along with the user's question, enabling the AI to answer with precise, current numbers rather than generic responses.
+
+### 9.3 Capabilities
+
+| Feature | Detail |
+|---|---|
+| Model | claude-haiku-4-5-20251001 (Anthropic) |
+| Data awareness | Reads live filtered dashboard data on every query |
+| Quick questions | 8 suggested questions always visible above the input box |
+| Persistent history | Full conversation history maintained during the session |
+| Scope restriction | Answers only dashboard data and business insight questions |
+| Clear chat | Users can reset the conversation at any time |
+
+### 9.4 Example Questions
+
+- *"What is the total drug spend?"*
+- *"Which plan type has the highest average spend?"*
+- *"How many high-cost members are there?"*
+- *"Which therapeutic class drives the most cost?"*
+- *"How are member IDs protected under HIPAA?"*
+- *"What does the Compliance tab prove?"*
+
+### 9.5 Security
+
+The API key is stored exclusively in Streamlit Cloud secrets and never committed to source control. The assistant is scoped to business and data questions only — technical implementation details are intentionally outside its scope.
+
+---
+
+## 10. PRODUCTION READINESS
+
 
 This solution is designed so that migrating from the local prototype to a production Databricks/Spark environment requires only replacing `pandas` DataFrames with PySpark DataFrames. The pipeline logic, HIPAA transformations, and medallion architecture are identical. Comments in each pipeline file explicitly note the equivalent Databricks notebook and PySpark transformation.
 
@@ -358,7 +397,7 @@ For a production deployment, the recommended stack would be:
 
 ---
 
-## 10. DATA DISCLAIMER
+## 11. DATA DISCLAIMER
 
 All data used in this solution is **100% synthetic and generated programmatically**. It does not represent any real individual, patient, member, healthcare organization, employer, pharmacy, or insurance plan. Any resemblance to real persons or organizations is entirely coincidental and is a result of the statistical realism of the Faker library.
 
@@ -366,7 +405,7 @@ This solution was built to demonstrate pipeline architecture, HIPAA compliance l
 
 ---
 
-## 11. COMPLIANCE STATEMENT
+## 12. COMPLIANCE STATEMENT
 
 This pipeline implements HIPAA Safe Harbor de-identification as defined under **45 CFR §164.514(b)**. All 18 categories of Protected Health Information are either removed, cryptographically hashed, or statistically transformed before any analytics layer processes the data. The Gold analytics layer and executive dashboard operate exclusively on de-identified information. Re-identification of individual members from the analytics layer is not reasonably practicable, satisfying the requirements of the Safe Harbor standard.
 
