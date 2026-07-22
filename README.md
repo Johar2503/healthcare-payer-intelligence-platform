@@ -11,6 +11,18 @@ This platform ingests data from all three source systems, applies strict HIPAA S
 
 ---
 
+## Live Demo
+
+**[Launch Dashboard →](https://healthcare-payer-dashboard.streamlit.app/)**
+
+No login. No installation. Open the link and explore.
+- Filter by plan type, state, date, and risk tier
+- Drill into any chart with one click
+- Visit the **Compliance** tab to see live HIPAA de-identification evidence
+- Visit the **AI Assistant** tab to ask questions about the data in plain English
+
+---
+
 ## Problem Statement
 
 > *"Healthcare payers manage critical data across siloed systems — member management, enrollment, and pharmacy benefit management (PBM). Today these systems don't talk to each other, making it nearly impossible for executives to get a unified view in real time. Build a HIPAA-compliant data pipeline that synthesizes data from these three domains into a single, queryable layer that powers real-time executive insight. The hard part is not just connecting the data — it's doing it while maintaining strict healthcare compliance and making the output useful for non-technical decision makers."*
