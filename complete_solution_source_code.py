@@ -601,7 +601,8 @@ if _STREAMLIT_MODE:
     import pandas as pd
     import plotly.express as px
     import plotly.graph_objects as go
-    import hashlib, json
+    import hashlib
+    import json
     import calendar as cal_module
 
     st.set_page_config(

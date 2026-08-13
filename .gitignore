@@ -36,3 +36,7 @@ Launch Dashboard.bat
 
 # Secrets — never commit API keys
 .streamlit/secrets.toml
+.rocketride/
+antropic_chat_bot_api_key.txt
+*.key
+*_api_key.txt
