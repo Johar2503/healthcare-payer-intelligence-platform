@@ -406,5 +406,3 @@ This pipeline implements HIPAA Safe Harbor de-identification as defined under 45
 ---
 
 *Healthcare Payer Intelligence Platform — Built to solve the unified payer data problem while maintaining strict HIPAA compliance and delivering actionable executive insight.*
-
-<!-- CI branch-protection verification test, safe to delete after confirming -->
